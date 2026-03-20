@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nigeria Child Nutrition Trend Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --card: #161d2e;
+    --border: #1e2d45;
+    --accent1: #00e5a0;
+    --accent2: #ff6b6b;
+    --accent3: #ffc34d;
+    --accent4: #4db8ff;
+    --accent5: #b06bff;
+    --text: #e8edf5;
+    --muted: #6b7fa3;
+    --glow: rgba(0,229,160,0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0d1520 0%, #111827 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-dot {
+    width: 36px; height: 36px;
+    background: var(--accent1);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px var(--glow);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 20px var(--glow); }
+    50% { box-shadow: 0 0 35px rgba(0,229,160,0.35); }
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  header h1 span { color: var(--accent1); }
+  .header-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .filters {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .filter-group { display: flex; gap: 6px; align-items: center; }
+  .filter-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:hover, select:focus { border-color: var(--accent1); }
+
+  /* MAIN LAYOUT */
+  main { padding: 28px 32px; }
+
+  /* KPI STRIP */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: default;
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.12); }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi:nth-child(1)::before { background: var(--accent1); }
+  .kpi:nth-child(2)::before { background: var(--accent2); }
+  .kpi:nth-child(3)::before { background: var(--accent3); }
+  .kpi:nth-child(4)::before { background: var(--accent4); }
+  .kpi:nth-child(5)::before { background: var(--accent5); }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi:nth-child(1) .kpi-value { color: var(--accent1); }
+  .kpi:nth-child(2) .kpi-value { color: var(--accent2); }
+  .kpi:nth-child(3) .kpi-value { color: var(--accent3); }
+  .kpi:nth-child(4) .kpi-value { color: var(--accent4); }
+  .kpi:nth-child(5) .kpi-value { color: var(--accent5); }
+  .kpi-trend { font-size: 12px; color: var(--muted); }
+  .trend-up { color: var(--accent2); }
+  .trend-down { color: var(--accent1); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+  .grid-full { margin-bottom: 18px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(255,255,255,0.1); }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+  .chart-wrap { position: relative; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    text-align: left;
+    padding: 10px 14px;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+  .data-table td { padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-r { background: rgba(255,107,107,0.15); color: var(--accent2); }
+  .badge-g { background: rgba(0,229,160,0.12); color: var(--accent1); }
+  .badge-y { background: rgba(255,195,77,0.12); color: var(--accent3); }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* SPARKLINE BARS */
+  .spark-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .spark-bar-bg { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .spark-bar-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .spark-val { font-size: 12px; color: var(--text); width: 36px; text-align: right; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 18px 32px;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--accent1); }
+
+  @media (max-width: 1100px) {
+    .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    main { padding: 16px; }
+    header { padding: 14px 16px; flex-direction: column; gap: 12px; align-items: flex-start; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="logo-dot">🍼</div>
+    <div>
+      <h1>Nigeria <span>Child Nutrition</span> Trend Analysis</h1>
+      <div class="header-meta">South East · South South · North Central &nbsp;|&nbsp; 2008 – 2024</div>
+    </div>
+  </div>
+  <div class="filters">
+    <div class="filter-group">
+      <span class="filter-label">Region</span>
+      <select id="regionFilter" onchange="updateDashboard()">
+        <option value="All">All Regions</option>
+        <option value="South East">South East</option>
+        <option value="South South">South South</option>
+        <option value="North Central">North Central</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Metric</span>
+      <select id="metricFilter" onchange="updateDashboard()">
+        <option value="Stunting">Stunting</option>
+        <option value="Wasting">Wasting</option>
+        <option value="Wasting">Wasting</option>
+        <option value="ExclusiveBreastfeeding">ExclusiveBreastfeeding</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip" id="kpiStrip"></div>
+
+  <!-- ROW 1: Line Trend + Radar -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">
+        <span><span class="dot" style="background:var(--accent1)"></span>Nutritional Indicators Over Time</span>
+        <span id="chartRegionLabel" style="font-size:11px;color:var(--accent1)">All Regions</span>
+      </div>
+      <div class="chart-wrap"><canvas id="lineChart" height="220"></canvas></div>
+      <div class="legend" id="lineLegend"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent4)"></span>2024 Profile by State (Radar)</span></div>
+      <div class="chart-wrap"><canvas id="radarChart" height="260"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Bar Chart + Donut -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent3)"></span>Selected Indicator by State (All Years)</span></div>
+      <div class="chart-wrap"><canvas id="barChart" height="220"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent5)"></span>2024 Regional Share — Selected Metric</span></div>
+      <div class="chart-wrap" style="display:flex;justify-content:center"><canvas id="donutChart" height="220" width="220"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: State Rankings Table -->
+  <div class="grid-full">
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent2)"></span>State-Level Snapshot — All Indicators (2024)</span></div>
+      <table class="data-table" id="stateTable"></table>
+    </div>
+  </div>
+
+  <!-- ROW 4: Sparkline bars per state + Year-over-year change -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent1)"></span>Stunting 2024 — State Bars</span></div>
+      <div id="sparkStunting"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent3)"></span>Wasting 2024 — State Bars</span></div>
+      <div id="sparkWasting"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--accent4)"></span>Min. Acceptable Diet — State Bars</span></div>
+      <div id="sparkDiet"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>Nigeria Child Nutritional Status Dashboard &nbsp;·&nbsp; Data: NDHS Surveys <span>2008, 2013, 2018, 2024</span> &nbsp;·&nbsp; Regions: South East, South South, North Central</footer>
+</div>
+
+<script>
+// ========== DATA ==========
+const RAW = [
+  {Region:"South East",    State:"Abia",        Year:2008, Stunting:24.1, Wasting:8.5,  InitialBreastfeeding:33.7, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Abia",        Year:2013, Stunting:17.3, Wasting:11,   InitialBreastfeeding:63.9, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Abia",        Year:2018, Stunting:22,   Wasting:9.5,  InitialBreastfeeding:44.6, ExclusiveBreastfeeding:30,   MinDiet:19.1, MinAccDiet:7.7},
+  {Region:"South East",    State:"Abia",        Year:2024, Stunting:20.2, Wasting:8.2,  InitialBreastfeeding:22.3, ExclusiveBreastfeeding:41.9, MinDiet:12.6, MinAccDiet:8},
+  {Region:"South East",    State:"Anambra",     Year:2008, Stunting:12.4, Wasting:6.3,  InitialBreastfeeding:30.2, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Anambra",     Year:2013, Stunting:18.4, Wasting:17.3, InitialBreastfeeding:39.7, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Anambra",     Year:2018, Stunting:13.8, Wasting:2.5,  InitialBreastfeeding:45.3, ExclusiveBreastfeeding:29.8, MinDiet:20.6, MinAccDiet:13.7},
+  {Region:"South East",    State:"Anambra",     Year:2024, Stunting:12.9, Wasting:9.8,  InitialBreastfeeding:53,   ExclusiveBreastfeeding:14.7, MinDiet:27.7, MinAccDiet:18.5},
+  {Region:"South East",    State:"Ebonyi",      Year:2008, Stunting:32.4, Wasting:8.4,  InitialBreastfeeding:35.6, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Ebonyi",      Year:2013, Stunting:16.2, Wasting:10.5, InitialBreastfeeding:17.3, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Ebonyi",      Year:2018, Stunting:25,   Wasting:4.7,  InitialBreastfeeding:55.3, ExclusiveBreastfeeding:40,   MinDiet:13.2, MinAccDiet:32.4},
+  {Region:"South East",    State:"Ebonyi",      Year:2024, Stunting:31.6, Wasting:6.5,  InitialBreastfeeding:46.1, ExclusiveBreastfeeding:40.1, MinDiet:5.7,  MinAccDiet:3.4},
+  {Region:"South East",    State:"Enugu",       Year:2008, Stunting:20,   Wasting:16.5, InitialBreastfeeding:53.4, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Enugu",       Year:2013, Stunting:11.7, Wasting:8.9,  InitialBreastfeeding:24.6, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Enugu",       Year:2018, Stunting:14.8, Wasting:2.5,  InitialBreastfeeding:56,   ExclusiveBreastfeeding:38.7, MinDiet:18.5, MinAccDiet:14},
+  {Region:"South East",    State:"Enugu",       Year:2024, Stunting:15.2, Wasting:3.9,  InitialBreastfeeding:54.1, ExclusiveBreastfeeding:47.2, MinDiet:20.6, MinAccDiet:15.7},
+  {Region:"South East",    State:"Imo",         Year:2008, Stunting:23.5, Wasting:7.9,  InitialBreastfeeding:40.1, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Imo",         Year:2013, Stunting:16.9, Wasting:11.8, InitialBreastfeeding:35.2, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South East",    State:"Imo",         Year:2018, Stunting:16.9, Wasting:7.1,  InitialBreastfeeding:47.2, ExclusiveBreastfeeding:33.6, MinDiet:21.7, MinAccDiet:27.9},
+  {Region:"South East",    State:"Imo",         Year:2024, Stunting:17.3, Wasting:3.9,  InitialBreastfeeding:33.6, ExclusiveBreastfeeding:19.1, MinDiet:20.1, MinAccDiet:10},
+  {Region:"South South",   State:"Cross River", Year:2008, Stunting:31.5, Wasting:6.2,  InitialBreastfeeding:86.4, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South South",   State:"Cross River", Year:2013, Stunting:21.7, Wasting:9.8,  InitialBreastfeeding:32.8, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"South South",   State:"Cross River", Year:2018, Stunting:23,   Wasting:5.2,  InitialBreastfeeding:44.5, ExclusiveBreastfeeding:32.8, MinDiet:21.6, MinAccDiet:49.3},
+  {Region:"South South",   State:"Cross River", Year:2024, Stunting:21,   Wasting:5.8,  InitialBreastfeeding:66.6, ExclusiveBreastfeeding:22.7, MinDiet:51.5, MinAccDiet:20.9},
+  {Region:"North Central", State:"Benue",       Year:2008, Stunting:37.1, Wasting:5.5,  InitialBreastfeeding:64.1, ExclusiveBreastfeeding:0.5,  MinDiet:0,    MinAccDiet:0},
+  {Region:"North Central", State:"Benue",       Year:2013, Stunting:22.6, Wasting:7.8,  InitialBreastfeeding:47.7, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"North Central", State:"Benue",       Year:2018, Stunting:20.6, Wasting:9.1,  InitialBreastfeeding:57.5, ExclusiveBreastfeeding:38.5, MinDiet:8,    MinAccDiet:37},
+  {Region:"North Central", State:"Benue",       Year:2024, Stunting:25.3, Wasting:6.7,  InitialBreastfeeding:29.4, ExclusiveBreastfeeding:39.9, MinDiet:16,   MinAccDiet:6.3},
+  {Region:"North Central", State:"Kogi",        Year:2008, Stunting:35.8, Wasting:6.8,  InitialBreastfeeding:57,   ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"North Central", State:"Kogi",        Year:2013, Stunting:23.1, Wasting:9.5,  InitialBreastfeeding:73.6, ExclusiveBreastfeeding:0,    MinDiet:0,    MinAccDiet:0},
+  {Region:"North Central", State:"Kogi",        Year:2018, Stunting:20.9, Wasting:3.6,  InitialBreastfeeding:39.7, ExclusiveBreastfeeding:25,   MinDiet:10.5, MinAccDiet:16.8},
+  {Region:"North Central", State:"Kogi",        Year:2024, Stunting:34.6, Wasting:5.8,  InitialBreastfeeding:75.8, ExclusiveBreastfeeding:23,   MinDiet:12.9, MinAccDiet:9},
+];
+
+const YEARS = [2008, 2013, 2018, 2024];
+const METRICS = {
+  Stunting: { key:'Stunting', label:'Stunting (%)', color:'#00e5a0' },
+  Wasting: { key:'Wasting', label:'Wasting (%)', color:'#ff6b6b' },
+  InitialBreastfeeding: { key:'InitialBreastfeeding', label:'Initial Breastfeeding (%)', color:'#ffc34d' },
+  ExclusiveBreastfeeding: { key:'ExclusiveBreastfeeding', label:'Excl. Breastfeeding (%)', color:'#4db8ff' },
+  MinDiet: { key:'MinDiet', label:'Min Dietary Diversity (%)', color:'#b06bff' },
+  MinAccDiet: { key:'MinAccDiet', label:'Min Acceptable Diet (%)', color:'#ff9f7f' }
+};
+
+let lineChart, radarChart, barChart, donutChart;
+
+function getFiltered() {
+  const region = document.getElementById('regionFilter').value;
+  return region === 'All' ? RAW : RAW.filter(d => d.Region === region);
+}
+
+function avg(arr) { return arr.length ? arr.reduce((s,v)=>s+v,0)/arr.length : 0; }
+
+// ========== KPI ==========
+function renderKPIs(data) {
+  const d24 = data.filter(d=>d.Year===2024);
+  const d08 = data.filter(d=>d.Year===2008);
+  const kpis = [
+    { label:'Avg Stunting 2024', val: avg(d24.map(d=>d.Stunting)).toFixed(1)+'%', trend: (avg(d24.map(d=>d.Stunting))-avg(d08.map(d=>d.Stunting))).toFixed(1), lower:true },
+    { label:'Avg Wasting 2024', val: avg(d24.map(d=>d.Wasting)).toFixed(1)+'%', trend: (avg(d24.map(d=>d.Wasting))-avg(d08.map(d=>d.Wasting))).toFixed(1), lower:true },
+    { label:'Init. Breastfeeding 2024', val: avg(d24.map(d=>d.InitialBreastfeeding)).toFixed(1)+'%', trend: (avg(d24.map(d=>d.InitialBreastfeeding))-avg(d08.map(d=>d.InitialBreastfeeding))).toFixed(1), lower:false },
+    { label:'Excl. Breastfeeding 2024', val: avg(d24.map(d=>d.ExclusiveBreastfeeding)).toFixed(1)+'%', trend: null },
+    { label:'Min. Acceptable Diet', val: avg(d24.map(d=>d.MinAccDiet)).toFixed(1)+'%', trend: null }
+  ];
+  const strip = document.getElementById('kpiStrip');
+  strip.innerHTML = kpis.map(k=>{
+    let trendHtml = '';
+    if(k.trend !== null) {
+      const v = parseFloat(k.trend);
+      const good = k.lower ? v < 0 : v > 0;
+      const cls = good ? 'trend-down' : 'trend-up';
+      const arrow = v < 0 ? '↓' : '↑';
+      trendHtml = `<div class="kpi-trend ${cls}">${arrow} ${Math.abs(v).toFixed(1)}pp since 2008</div>`;
+    } else {
+      trendHtml = `<div class="kpi-trend">2018–2024 only</div>`;
+    }
+    return `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.val}</div>${trendHtml}</div>`;
+  }).join('');
+}
+
+// ========== LINE CHART ==========
+function renderLineChart(data) {
+  document.getElementById('chartRegionLabel').textContent = document.getElementById('regionFilter').value === 'All' ? 'All Regions' : document.getElementById('regionFilter').value;
+  const datasets = [
+    { label:'Stunting', key:'Stunting', color:'#00e5a0' },
+    { label:'Wasting', key:'Wasting', color:'#ff6b6b' },
+    { label:'Init. Breastfeeding', key:'InitialBreastfeeding', color:'#ffc34d' },
+    { label:'Excl. Breastfeeding', key:'ExclusiveBreastfeeding', color:'#4db8ff' },
+    { label:'Min Acceptable Diet', key:'MinAccDiet', color:'#b06bff' },
+  ].map(d => ({
+    label: d.label,
+    data: YEARS.map(y => {
+      const rows = data.filter(r=>r.Year===y);
+      return parseFloat(avg(rows.map(r=>r[d.key])).toFixed(1));
+    }),
+    borderColor: d.color,
+    backgroundColor: d.color+'22',
+    borderWidth: 2.5,
+    pointRadius: 5,
+    pointHoverRadius: 7,
+    pointBackgroundColor: d.color,
+    tension: 0.4,
+    fill: false,
+  }));
+
+  if(lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: { labels: YEARS.map(String), datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { mode:'index', intersect:false, backgroundColor:'#1a2540', titleColor:'#e8edf5', bodyColor:'#8a9bc0', borderColor:'#2a3a5e', borderWidth:1 }
+      },
+      scales: {
+        x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#6b7fa3'} },
+        y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#6b7fa3'}, beginAtZero:true }
+      }
+    }
+  });
+
+  const leg = document.getElementById('lineLegend');
+  leg.innerHTML = datasets.map(d=>`<div class="legend-item"><div class="legend-dot" style="background:${d.borderColor}"></div>${d.label}</div>`).join('');
+}
+
+// ========== RADAR CHART ==========
+function renderRadarChart(data) {
+  const states = [...new Set(data.map(d=>d.State))];
+  const colors = ['#00e5a0','#ff6b6b','#ffc34d','#4db8ff','#b06bff','#ff9f7f','#7fdbff','#ff7fbf'];
+  const d24 = states.map(s => data.find(d=>d.State===s&&d.Year===2024)).filter(Boolean);
+
+  const datasets = d24.map((row,i) => ({
+    label: row.State,
+    data: [row.Stunting, row.Wasting, row.Wasting/2, row.ExclusiveBreastfeeding, row.MinAccDiet],
+    borderColor: colors[i % colors.length],
+    backgroundColor: colors[i % colors.length]+'18',
+    borderWidth: 1.5,
+    pointRadius: 3,
+  }));
+
+  if(radarChart) radarChart.destroy();
+  radarChart = new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: ['Stunting','Wasting','Breastfeeding\n(÷2)','ExclusiveBreastfeeding','Min.Diet'],
+      datasets
+    },
+    options: {
+      responsive: true,
+      plugins: { legend:{ display:false }, tooltip:{ backgroundColor:'#1a2540', titleColor:'#e8edf5', bodyColor:'#8a9bc0' } },
+      scales: { r: { grid:{ color:'rgba(255,255,255,0.07)' }, ticks:{ color:'#6b7fa3', backdropColor:'transparent', font:{size:9} }, pointLabels:{ color:'#8a9bc0', font:{size:10} }, beginAtZero:true } }
+    }
+  });
+}
+
+// ========== BAR CHART ==========
+function renderBarChart(data) {
+  const metric = document.getElementById('metricFilter').value;
+  const states = [...new Set(data.map(d=>d.State))];
+  const colorMap = {'2008':'#2a3a5e','2013':'#2a5068','2018':'#1e8a6e','2024':'#00e5a0'};
+
+  const datasets = YEARS.map(y => ({
+    label: String(y),
+    data: states.map(s => {
+      const row = data.find(d=>d.State===s&&d.Year===y);
+      return row ? row[metric] : 0;
+    }),
+    backgroundColor: colorMap[y],
+    borderRadius: 4,
+    borderSkipped: false,
+  }));
+
+  if(barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: states, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels:{ color:'#8a9bc0', font:{size:11}, boxWidth:12 } },
+        tooltip: { backgroundColor:'#1a2540', titleColor:'#e8edf5', bodyColor:'#8a9bc0', borderColor:'#2a3a5e', borderWidth:1 }
+      },
+      scales: {
+        x: { grid:{display:false}, ticks:{color:'#6b7fa3',font:{size:10}}, stacked:false },
+        y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#6b7fa3'}, beginAtZero:true }
+      }
+    }
+  });
+}
+
+// ========== DONUT CHART ==========
+function renderDonutChart(data) {
+  const metric = document.getElementById('metricFilter').value;
+  const regions = ['South East','South South','North Central'];
+  const d24 = data.filter(d=>d.Year===2024);
+  const vals = regions.map(r => {
+    const rows = d24.filter(d=>d.Region===r);
+    return rows.length ? parseFloat(avg(rows.map(d=>d[metric])).toFixed(1)) : 0;
+  }).filter((_,i)=>{
+    return d24.some(d=>d.Region===regions[i]);
+  });
+  const labels = regions.filter(r => d24.some(d=>d.Region===r));
+
+  if(donutChart) donutChart.destroy();
+  donutChart = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets:[{ data: vals, backgroundColor:['#00e5a0','#4db8ff','#ffc34d'], borderColor:'#161d2e', borderWidth:3, hoverOffset:8 }]
+    },
+    options: {
+      responsive: false,
+      cutout: '68%',
+      plugins: {
+        legend: { position:'bottom', labels:{color:'#8a9bc0', font:{size:11}, padding:14, boxWidth:10} },
+        tooltip: { backgroundColor:'#1a2540', titleColor:'#e8edf5', bodyColor:'#8a9bc0' }
+      }
+    }
+  });
+}
+
+// ========== TABLE ==========
+function renderTable(data) {
+  const d24 = data.filter(d=>d.Year===2024);
+  const headers = ['State','Region','Stunting','Wasting','Init. BF','Excl. BF','Min Diet','Min Acc. Diet'];
+  const rows = d24.map(d => [d.State, d.Region, d.Stunting, d.Wasting, d.Wasting, d.ExclusiveBreastfeeding, d.MinDiet, d.MinAccDiet]);
+
+  const tbl = document.getElementById('stateTable');
+  tbl.innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(r => `<tr>${r.map((v,i)=>{
+    if(i===0) return `<td><strong>${v}</strong></td>`;
+    if(i===1) {
+      const cls = v==='South East'?'badge-g': v==='South South'?'badge-y':'badge-r';
+      return `<td><span class="badge ${cls}">${v}</span></td>`;
+    }
+    if(i>=2) {
+      const num = parseFloat(v);
+      const color = num > 40 ? '#ff6b6b' : num > 20 ? '#ffc34d' : '#00e5a0';
+      return `<td style="color:${color};font-weight:500">${num > 0 ? num+'%' : '—'}</td>`;
+    }
+    return `<td>${v}</td>`;
+  }).join('')}</tr>`).join('')}</tbody>`;
+}
+
+// ========== SPARKLINES ==========
+function renderSpark(containerId, data, key, color) {
+  const d24 = data.filter(d=>d.Year===2024);
+  const max = Math.max(...d24.map(d=>d[key]));
+  const el = document.getElementById(containerId);
+  el.innerHTML = d24.map(d => {
+    const pct = max > 0 ? (d[key]/max*100).toFixed(0) : 0;
+    return `<div style="margin-bottom:10px">
+      <div style="font-size:12px;color:#8a9bc0;margin-bottom:4px">${d.State}</div>
+      <div class="spark-bar-wrap">
+        <div class="spark-bar-bg"><div class="spark-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="spark-val">${d[key] > 0 ? d[key]+'%' : '—'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ========== MASTER UPDATE ==========
+function updateDashboard() {
+  const data = getFiltered();
+  renderKPIs(data);
+  renderLineChart(data);
+  renderRadarChart(data);
+  renderBarChart(data);
+  renderDonutChart(data);
+  renderTable(data);
+  renderSpark('sparkStunting', data, 'Stunting', '#00e5a0');
+  renderSpark('sparkWasting', data, 'Wasting', '#ffc34d');
+  renderSpark('sparkDiet', data, 'MinAccDiet', '#4db8ff');
+}
+
+// INIT
+updateDashboard();
+</script>
+</body>
+</html>
